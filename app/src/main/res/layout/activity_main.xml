@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#10141C"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Pixel3 AirControl"
+            android:textColor="#FFFFFF"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="#1A2233"
+            android:padding="12dp"
+            android:text="Memeriksa status layanan..."
+            android:textColor="#00E5FF"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnOpenAccessibility"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="Buka Accessibility"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/btnGrantPerms"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="Izin Kamera &amp; Mic"
+                android:textAllCaps="false" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Mode Kursor Utama"
+            android:textColor="#CFD8DC"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnModeGyro"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="Gyro"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/btnModeHand"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="Gesture Tangan"
+                android:textAllCaps="false" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnModeCamera"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="Kamera Wajah"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/btnModePaused"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="Vol Normal"
+                android:textAllCaps="false" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Auto-Scroll &amp; Suara"
+            android:textColor="#CFD8DC"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnScrollRead"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:text="Auto Baca"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/btnScrollReels"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_marginHorizontal="4dp"
+                android:layout_weight="1"
+                android:text="Auto Reels"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/btnScrollStop"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:text="Stop"
+                android:textAllCaps="false" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnVoiceNow"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="Perintah Suara (ID)"
+                android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/btnRecenter"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="Reset Kursor Tengah"
+                android:textAllCaps="false" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnVoiceAccessBackup"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:text="Buka / Install Google Voice Access (Cadangan)"
+            android:textAllCaps="false" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Pengaturan Sensitivitas &amp; Gestur"
+            android:textColor="#CFD8DC"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvGyroSens"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Sensitivitas Gyro: 1.3x"
+            android:textColor="#B0BEC5" />
+
+        <SeekBar
+            android:id="@+id/sbGyroSens"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="30"
+            android:progress="9" />
+
+        <TextView
+            android:id="@+id/tvCamSens"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Sensitivitas Kamera Wajah: 1.4x"
+            android:textColor="#B0BEC5" />
+
+        <SeekBar
+            android:id="@+id/sbCamSens"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="30"
+            android:progress="9" />
+
+        <TextView
+            android:id="@+id/tvReelsSec"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Interval Auto Reels/TikTok: 10 detik"
+            android:textColor="#B0BEC5" />
+
+        <SeekBar
+            android:id="@+id/sbReelsSec"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="27"
+            android:progress="7" />
+
+        <TextView
+            android:id="@+id/tvHandSens"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Sensitivitas Swipe Tangan: 1.1x"
+            android:textColor="#B0BEC5" />
+
+        <SeekBar
+            android:id="@+id/sbHandSens"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="16"
+            android:progress="5" />
+
+        <Switch
+            android:id="@+id/swHandPinch"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="6dp"
+            android:text="Tangan: Pinch (jempol+telunjuk) untuk Klik"
+            android:textColor="#ECEFF1" />
+
+        <Switch
+            android:id="@+id/swSmileClick"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="6dp"
+            android:text="Kamera: Senyum lebar untuk Klik"
+            android:textColor="#ECEFF1" />
+
+        <Switch
+            android:id="@+id/swBlinkClick"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Kamera: Kedip lama (0.5 dtk) untuk Klik"
+            android:textColor="#ECEFF1" />
+
+        <Switch
+            android:id="@+id/swVoiceContinuous"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Suara: Mode dengar terus (continuous)"
+            android:textColor="#ECEFF1" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="#171E2C"
+            android:padding="12dp"
+            android:text="PANDUAN CEPAT TOMBOL VOLUME:\n• Vol+ (1x klik) = Klik / Tap di kursor\n• Vol+ (2x klik) = Reset Kursor ke Tengah (Long Press via suara: &quot;tahan&quot;)\n• Vol+ (3x klik cepat) = Ganti Mode (Gyro → Gesture Tangan → Kamera → Vol Normal)\n• Vol+ (tahan) = Mulai / Stop Perintah Suara\n• Vol- (1x klik) = Scroll bawah (Tepi kiri/kanan = Swipe Kiri/Kanan ←→ | Kamera = Jepret)\n• Vol- (2x klik) = Scroll atas\n• Vol- (3x klik cepat) = Beranda (Home)\n• Vol- (tahan) = Kembali (Back)\n\nSKENARIO BUKA KAMERA / VIDEO CALL:\n• Saat buka Kamera / QRIS / Video Call, Gesture Tangan &amp; Kamera Wajah otomatis pause &amp; melepas kamera (pindah sementara ke Gyro) dan otomatis aktif lagi setelah keluar kamera.\n• Di Google Camera, bisa tekan Vol+ 3x ke Vol Normal jika mau pakai tombol Volume sebagai shutter foto.\n\nGESTURE TANGAN (MODE GESTURE TANGAN):\n• Lambaikan tangan Kanan/Kiri = Swipe Kanan / Kiri\n• Lambaikan tangan Atas/Bawah = Scroll Bawah / Atas\n• Pinch (jempol + telunjuk ketemu) = Klik di kursor"
+            android:textColor="#CFD8DC"
+            android:textSize="12.5sp" />
+
+    </LinearLayout>
+</ScrollView>

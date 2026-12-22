@@ -1,0 +1,18 @@
+# Gradle & Kotlin caches
+.gradle/
+.kotlin/
+build/
+app/build/
+
+# Local environment / IDE
+local.properties
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Compiled APK / AAB artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
