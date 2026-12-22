@@ -10,7 +10,8 @@ Built and tested on **Google Pixel 3 (`blueline`, Android 12)**, compatible with
 
 Optimized specifically for aging small-battery phones like the Pixel 3 (~2,000–2,900 mAh):
 - **Zero Camera / ML overhead:** No CameraX, ML Kit, or MediaPipe services — zero camera contention with Google Camera / WhatsApp / QR apps and a tiny APK footprint.
-- **Low-power Gyroscope (`SENSOR_DELAY_UI` ~25 Hz):** ~70% lower sensor & CPU load than high-rate gaming polling, with zero overlay redraws when stationary.
+- **Adaptive Gyroscope Rate (60 Hz Active / ~12.5 Hz Idle):** Runs at buttery-smooth 60 Hz (`16,666 µs`) while moving to match the Pixel 3's 60 Hz OLED 1:1, then automatically downshifts to ~12.5 Hz (`80,000 µs`) with zero redraws after 3 seconds of stillness.
+- **Hardware-Accelerated Overlay:** GPU-rendered cursor overlay (no full-screen software bitmap rasterization) for smooth 60 FPS with minimal CPU usage.
 - **Auto-Hide Idle Cursor:** Automatically hides the cursor after 12 seconds of stillness (e.g., while reading or watching videos) and wakes instantly on tilt or button press.
 - **Minimal Accessibility Wakeups:** Listens only to `typeWindowStateChanged` (dropped `typeWindowContentChanged`), eliminating >95% of background IPC wakeups during scrolling/playback.
 - **Instant Full Sleep (`VOL NORMAL`):** Unregisters the gyroscope completely (`0%` sensor drain) and stops when the screen turns off.
@@ -81,7 +82,7 @@ app/src/main/
 │   ├── AutoScrollController.kt             # Reading & Reels/TikTok auto-scroll engine
 │   ├── ControlConfig.kt                    # SharedPreferences-backed settings & sensitivity config
 │   ├── CursorOverlayView.kt                # Floating cursor, edge indicators, and status-bar micro-HUD
-│   ├── GyroController.kt                   # Low-power Gyroscope air-mouse controller (SENSOR_DELAY_UI)
+│   ├── GyroController.kt                   # Adaptive Gyroscope air-mouse controller (60 Hz active / 12.5 Hz idle)
 │   ├── MainActivity.kt                     # Control dashboard & sensitivity sliders
 │   └── VoiceCommandController.kt           # On-demand Android SpeechRecognizer wrapper
 └── res/

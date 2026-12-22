@@ -26,11 +26,16 @@ class CursorOverlayView(context: Context) : View(context) {
     private var voiceListening: Boolean = false
     private var isSubtle: Boolean = false
 
+    private val shadowRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 4.2f * density
+        color = Color.parseColor("#88000000")
+    }
+
     private val outerRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 2.2f * density
         color = Color.WHITE
-        setShadowLayer(3f * density, 0f, 0f, Color.BLACK)
     }
 
     private val innerFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -84,10 +89,6 @@ class CursorOverlayView(context: Context) : View(context) {
     }
 
     private val pillRect = RectF()
-
-    init {
-        setLayerType(LAYER_TYPE_SOFTWARE, null)
-    }
 
     fun updateCursor(x: Float, y: Float) {
         cursorX = x
@@ -166,6 +167,7 @@ class CursorOverlayView(context: Context) : View(context) {
             canvas.drawCircle(cursorX, cursorY, 19f * density, clickRipplePaint)
         }
         canvas.drawCircle(cursorX, cursorY, radius, innerFillPaint)
+        canvas.drawCircle(cursorX, cursorY, radius, shadowRingPaint)
         canvas.drawCircle(cursorX, cursorY, radius, outerRingPaint)
         when (edgeZone) {
             -1 -> canvas.drawText("←", cursorX, cursorY + 4.5f * density, edgeArrowPaint)

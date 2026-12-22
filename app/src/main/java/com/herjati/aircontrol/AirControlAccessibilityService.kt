@@ -53,6 +53,7 @@ class AirControlAccessibilityService : AccessibilityService() {
 
     private var currentForegroundPkg: String = ""
     private var lastNotifOpenMs = 0L
+    private var lastIdleScheduleMs = 0L
 
     // Auto-hide cursor after 12s of stillness to save OLED & GPU power when reading/watching videos
     private val idleHideRunnable = Runnable {
@@ -329,7 +330,10 @@ class AirControlAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun scheduleIdleHide() {
+    private fun scheduleIdleHide(force: Boolean = true) {
+        val now = SystemClock.uptimeMillis()
+        if (!force && now - lastIdleScheduleMs < 1000L) return
+        lastIdleScheduleMs = now
         mainHandler.removeCallbacks(idleHideRunnable)
         if (config.autoHideCursorWhenIdle) {
             mainHandler.postDelayed(idleHideRunnable, 12_000L)
@@ -342,7 +346,7 @@ class AirControlAccessibilityService : AccessibilityService() {
         cursorView.cursorVisible = true
         cursorView.edgeZone = 0
         cursorView.updateCursor(cursorX, cursorY)
-        scheduleIdleHide()
+        scheduleIdleHide(force = false)
     }
 
     fun jumpCursorToTopNavbar() {
@@ -351,7 +355,7 @@ class AirControlAccessibilityService : AccessibilityService() {
         cursorView.cursorVisible = true
         cursorView.edgeZone = if (isCameraApp(currentForegroundPkg, "")) 0 else 2
         cursorView.updateCursor(cursorX, cursorY)
-        scheduleIdleHide()
+        scheduleIdleHide(force = false)
     }
 
     fun moveCursorBy(dx: Float, dy: Float) {
@@ -368,7 +372,7 @@ class AirControlAccessibilityService : AccessibilityService() {
             else -> 0
         }
         cursorView.updateCursor(cursorX, cursorY)
-        scheduleIdleHide()
+        scheduleIdleHide(force = false)
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
