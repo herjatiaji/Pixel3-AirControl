@@ -9,8 +9,9 @@ Built and tested on **Google Pixel 3 (`blueline`, Android 12)**, compatible with
 ## Key Features
 
 1. **Gyroscope Air-Mouse Mode**
-   - Smooth virtual cursor controlled by tilting/rotating the phone using `Sensor.TYPE_GYROSCOPE` with deadzone filtering and exponential smoothing.
-   - **Edge-Swipe:** Move the cursor to the outermost 7% left/right edge of the screen (an `←` / `→` arrow indicator appears) and single-click `Vol-` to swipe left or right.
+   - Smooth virtual cursor controlled by tilting/rotating the phone using `Sensor.TYPE_GYROSCOPE` with deadzone filtering, exponential smoothing, and boosted vertical (`Y`) gain so the top app navbar is effortless to reach.
+   - **Smart Top-Navbar Jump (`Vol+` 2x):** Double-click `Vol+` once to recenter the cursor; double-click `Vol+` again from center to jump directly to the top navbar (`y = 4.5%`) — making top Back/Search/Menu buttons and Notifications reachable without tilting your wrist uncomfortably.
+   - **Edge-Swipe & Top Edge-Pull:** Move the cursor to the outermost 7% left/right edge (`←` / `→`) and click `Vol-` 1x to swipe left/right — or move/jump to the top 7% edge (`↓`) and click `Vol-` 1x for **Notifications** (click again / 2x for **Quick Settings**).
 2. **Hand Air-Gesture Mode (Offline MediaPipe Hand Landmarker)**
    - Uses the front camera with **MediaPipe Hand Landmarker** (`hand_landmarker.task`) accelerated by TFLite XNNPACK, running 100% offline.
    - Wave your hand **Right / Left / Up / Down** to swipe right, swipe left, scroll down (next video), or scroll up (previous video), with an automatic 0.8s anti-bounce cooldown.
@@ -24,8 +25,8 @@ Built and tested on **Google Pixel 3 (`blueline`, Android 12)**, compatible with
 6. **Automatic Camera Auto-Yield, Auto-Resume & Instant Shutter**
    - Automatically pauses background hand/face tracking and releases camera access whenever a camera, QR scanner, or video-call app (`Google Camera`, `Open Camera`, WhatsApp Camera/Call, etc.) is opened, switching temporarily to Gyro mode — and automatically resumes once you exit the camera app.
    - Inside camera apps, **`Vol-` (1x click)** triggers the **Shutter / Record** button directly, and **`Vol+` (3x quick clicks)** toggles cleanly between **`GYRO` ↔ `VOLUME NORMAL`** without camera contention.
-7. **Minimalist Micro-HUD**
-   - Compact, semi-transparent status badge (`~19dp` tall) tucked neatly at the top-right corner below the status bar so it never blocks app headers, briefly expanding for 1.5s on actions/voice feedback.
+7. **Minimalist Status-Bar Micro-HUD**
+   - Ultra-compact, semi-transparent status badge (`~17dp` tall) tucked inside the empty center of Pixel 3's top status bar so it never blocks top-left (`←`/`☰`) or top-right (`🔍`/`⋮`) app navbar buttons, briefly expanding for 1.5s on actions/voice feedback.
 
 ---
 
@@ -34,11 +35,11 @@ Built and tested on **Google Pixel 3 (`blueline`, Android 12)**, compatible with
 | Button Action | Behavior |
 |---|---|
 | **`Vol+` (1x click)** | **Tap / Click** at the current cursor position |
-| **`Vol+` (2x quick clicks)** | **Recenter Cursor** to the middle of the screen *(also recalibrates neutral head pose in Face mode)* |
+| **`Vol+` (2x quick clicks)** | **Smart Recenter / Jump to Top Navbar** — 1st double-click recenters cursor; 2nd double-click (from center) jumps directly to the top navbar (`↓` ready for Notifications/Quick Settings & top buttons) |
 | **`Vol+` (3x quick clicks)** | **Cycle Control Mode** (`GYRO` → `HAND GESTURE` → `FACE CAMERA` → `VOLUME NORMAL`). Inside camera apps, toggles directly between `GYRO` ↔ `VOLUME NORMAL`. While in `VOLUME NORMAL`, press `Vol+` 3x quickly again to re-enable AirControl |
 | **`Vol+` (hold ~0.6s)** | **Start / Stop Voice Command** listening |
-| **`Vol-` (1x click)** | **Scroll Down** *(at 7% left/right screen edge = **Swipe Left/Right**; inside Camera apps = **Shutter / Record**; while Auto-Scroll is active = **Stop Auto-Scroll**)* |
-| **`Vol-` (2x quick clicks)** | **Scroll Up** |
+| **`Vol-` (1x click)** | **Scroll Down** *(top 7% edge `↓` = **Notifications** / 2nd click = **Quick Settings**; left/right 7% edge `←`/`→` = **Swipe Left/Right**; inside Camera apps = **Shutter / Record**; while Auto-Scroll is active = **Stop Auto-Scroll**)* |
+| **`Vol-` (2x quick clicks)** | **Scroll Up** *(at top 7% edge `↓` = **Quick Settings**)* |
 | **`Vol-` (3x quick clicks)** | **Home** |
 | **`Vol-` (hold ~0.6s)** | **Back** |
 
@@ -59,7 +60,7 @@ Hold **`Vol+`** until the phone briefly vibrates, then speak a command *(default
 | **Scroll & Swipe** | `"bawah"`, `"atas"`, `"kiri"`, `"kanan"`, `"lanjut"`, `"next"` | Scroll or swipe in the requested direction |
 | **Auto-Scroll** | `"auto scroll"` / `"auto baca"`, `"tiktok"` / `"reels"` / `"shorts"`, `"berhenti"` / `"stop"` | Start Reading/Video Auto-Scroll or stop it |
 | **Camera** | `"foto"`, `"jepret"`, `"potret"`, `"rekam"`, `"shutter"` | Trigger the camera shutter / record button |
-| **System Navigation** | `"kembali"` / `"back"`, `"beranda"` / `"home"`, `"aplikasi"` / `"recent"`, `"notifikasi"`, `"kunci layar"` | Trigger Android global system actions |
+| **System Navigation** | `"kembali"` / `"back"`, `"beranda"` / `"home"`, `"aplikasi"` / `"recent"`, `"notifikasi"`, `"pengaturan cepat"` / `"quick settings"`, `"kunci layar"` | Trigger Android global system actions |
 | **Mode & Cursor** | `"mode gyro"`, `"mode tangan"`, `"mode kamera"`, `"mode normal"`, `"tengah"` / `"reset"` | Switch control mode or recenter cursor |
 
 ---

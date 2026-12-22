@@ -17,7 +17,7 @@ class CursorOverlayView(context: Context) : View(context) {
     var cursorX: Float = context.resources.displayMetrics.widthPixels / 2f
     var cursorY: Float = context.resources.displayMetrics.heightPixels / 2f
     var cursorVisible: Boolean = true
-    /** -1 = left edge (swipe left), 0 = center (scroll down), +1 = right edge (swipe right) */
+    /** -1 = left edge, 0 = center, +1 = right edge, 2 = top edge (notifications/quick settings) */
     var edgeZone: Int = 0
 
     private var clickFlashActive = false
@@ -128,15 +128,16 @@ class CursorOverlayView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
-        // Minimalist micro-badge tucked cleanly at top-right (below status bar)
-        val padH = 8f * density
-        val dotR = 3f * density
+        // Minimalist micro-badge tucked inside the empty center of Pixel 3's top status bar
+        // Never overlaps top-left (Back/Menu) or top-right (Search/More) app navbar buttons
+        val padH = 7f * density
+        val dotR = 2.8f * density
         val textW = badgeTextPaint.measureText(badgeText)
-        val pillW = textW + padH * 2 + dotR * 2 + 5f * density
-        val pillH = 19f * density
-        val right = width - 10f * density
-        val left = (right - pillW).coerceAtLeast(10f * density)
-        val top = 30f * density
+        val pillW = textW + padH * 2 + dotR * 2 + 4.5f * density
+        val pillH = 17f * density
+        val left = ((width - pillW) / 2f).coerceAtLeast(10f * density)
+        val right = (left + pillW).coerceAtMost(width - 10f * density)
+        val top = 5f * density
         pillRect.set(left, top, right, top + pillH)
 
         canvas.drawRoundRect(pillRect, pillH / 2f, pillH / 2f, pillBgPaint)
@@ -145,7 +146,7 @@ class CursorOverlayView(context: Context) : View(context) {
         dotPaint.color = if (voiceListening) Color.parseColor("#FF5252") else statusAccentColor
         canvas.drawCircle(left + padH + dotR, top + pillH / 2f, dotR, dotPaint)
 
-        val textX = left + padH + dotR * 2 + 5f * density
+        val textX = left + padH + dotR * 2 + 4.5f * density
         val fm = badgeTextPaint.fontMetrics
         val textY = top + pillH / 2f - (fm.ascent + fm.descent) / 2f
         canvas.drawText(badgeText, textX, textY, badgeTextPaint)
@@ -153,11 +154,11 @@ class CursorOverlayView(context: Context) : View(context) {
         // Draw cursor pointer when active
         if (!cursorVisible) return
 
-        // Draw subtle edge bar when cursor is in Left/Right Edge-Swipe zone
-        if (edgeZone == -1) {
-            canvas.drawRect(0f, height * 0.30f, 5f * density, height * 0.70f, edgeGlowPaint)
-        } else if (edgeZone == 1) {
-            canvas.drawRect(width - 5f * density, height * 0.30f, width.toFloat(), height * 0.70f, edgeGlowPaint)
+        // Draw subtle edge bar when cursor is in Left / Right / Top Edge zone
+        when (edgeZone) {
+            -1 -> canvas.drawRect(0f, height * 0.30f, 5f * density, height * 0.70f, edgeGlowPaint)
+            1 -> canvas.drawRect(width - 5f * density, height * 0.30f, width.toFloat(), height * 0.70f, edgeGlowPaint)
+            2 -> canvas.drawRect(width * 0.25f, 0f, width * 0.75f, 5f * density, edgeGlowPaint)
         }
 
         val radius = 11f * density
@@ -166,12 +167,11 @@ class CursorOverlayView(context: Context) : View(context) {
         }
         canvas.drawCircle(cursorX, cursorY, radius, innerFillPaint)
         canvas.drawCircle(cursorX, cursorY, radius, outerRingPaint)
-        if (edgeZone == -1) {
-            canvas.drawText("←", cursorX, cursorY + 4.5f * density, edgeArrowPaint)
-        } else if (edgeZone == 1) {
-            canvas.drawText("→", cursorX, cursorY + 4.5f * density, edgeArrowPaint)
-        } else {
-            canvas.drawCircle(cursorX, cursorY, 2.6f * density, centerDotPaint)
+        when (edgeZone) {
+            -1 -> canvas.drawText("←", cursorX, cursorY + 4.5f * density, edgeArrowPaint)
+            1 -> canvas.drawText("→", cursorX, cursorY + 4.5f * density, edgeArrowPaint)
+            2 -> canvas.drawText("↓", cursorX, cursorY + 4.5f * density, edgeArrowPaint)
+            else -> canvas.drawCircle(cursorX, cursorY, 2.6f * density, centerDotPaint)
         }
     }
 }

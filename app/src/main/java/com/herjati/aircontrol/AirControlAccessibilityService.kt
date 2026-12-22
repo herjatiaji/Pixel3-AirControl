@@ -56,6 +56,7 @@ class AirControlAccessibilityService : AccessibilityService() {
     private var suspendedCameraMode: ControlMode? = null
     private var currentForegroundPkg: String = ""
     private var frontCameraAvailable = true
+    private var lastNotifOpenMs = 0L
 
     private val resumeCameraRunnable = Runnable {
         val pending = suspendedCameraMode ?: return@Runnable
@@ -118,8 +119,15 @@ class AirControlAccessibilityService : AccessibilityService() {
             }
             taps == 2 -> {
                 vibrate(25L)
-                recenterCursor()
-                showBanner("RESET KURSOR", "Vol+ 2x → Kembali ke tengah")
+                val nearCenter = kotlin.math.abs(cursorX - screenWidth / 2f) < screenWidth * 0.12f &&
+                    kotlin.math.abs(cursorY - screenHeight / 2f) < screenHeight * 0.10f
+                if (nearCenter) {
+                    jumpCursorToTopNavbar()
+                    showBanner("LOMPAT KE ATAS ↓", "Vol- 1x=Notif | Geser kiri/kanan=Navbar")
+                } else {
+                    recenterCursor()
+                    showBanner("RESET TENGAH", "Vol+ 2x lagi = Lompat ke Navbar Atas")
+                }
             }
             taps == 1 -> {
                 vibrate(18L)
@@ -145,8 +153,13 @@ class AirControlAccessibilityService : AccessibilityService() {
             }
             taps == 2 -> {
                 vibrate(18L)
-                performScrollUp()
-                showBanner("SCROLL ATAS", "Vol- 2x")
+                if (!isCameraApp(currentForegroundPkg, "") && cursorY <= screenHeight * 0.07f) {
+                    performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
+                    showBanner("QUICK SETTINGS", "Tepi atas + Vol- 2x")
+                } else {
+                    performScrollUp()
+                    showBanner("SCROLL ATAS", "Vol- 2x")
+                }
             }
             taps == 1 -> {
                 vibrate(18L)
@@ -156,6 +169,17 @@ class AirControlAccessibilityService : AccessibilityService() {
                     } else {
                         performTap(screenWidth * 0.5f, screenHeight * 0.85f)
                         showBanner("SHUTTER TAP", "Vol- 1x di Kamera")
+                    }
+                } else if (cursorY <= screenHeight * 0.07f) {
+                    val now = SystemClock.uptimeMillis()
+                    if (now - lastNotifOpenMs < 4000L) {
+                        lastNotifOpenMs = 0L
+                        performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
+                        showBanner("QUICK SETTINGS", "Tepi atas + Vol-")
+                    } else {
+                        lastNotifOpenMs = now
+                        performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+                        showBanner("NOTIFIKASI", "Tekan Vol- lagi = Quick Settings")
                     }
                 } else if (cursorX <= screenWidth * 0.07f) {
                     performSwipeLeft()
@@ -382,11 +406,19 @@ class AirControlAccessibilityService : AccessibilityService() {
         }
     }
 
+    fun jumpCursorToTopNavbar() {
+        cursorX = screenWidth / 2f
+        cursorY = (screenHeight * 0.045f).coerceAtLeast(24f)
+        cursorView.edgeZone = if (isCameraApp(currentForegroundPkg, "")) 0 else 2
+        cursorView.updateCursor(cursorX, cursorY)
+    }
+
     fun moveCursorBy(dx: Float, dy: Float) {
         cursorX = (cursorX + dx).coerceIn(12f, screenWidth - 12f)
         cursorY = (cursorY + dy).coerceIn(12f, screenHeight - 12f)
         cursorView.edgeZone = when {
             isCameraApp(currentForegroundPkg, "") -> 0
+            cursorY <= screenHeight * 0.07f -> 2
             cursorX <= screenWidth * 0.07f -> -1
             cursorX >= screenWidth * 0.93f -> 1
             else -> 0
@@ -668,6 +700,10 @@ class AirControlAccessibilityService : AccessibilityService() {
             text.contains("aplikasi") || text.contains("recent") || text.contains("riwayat") -> {
                 performGlobalAction(GLOBAL_ACTION_RECENTS)
                 showBanner("RECENT APPS", "OK")
+            }
+            text.contains("quick setting") || text.contains("pengaturan cepat") || text.contains("panel cepat") || text == "senter" -> {
+                performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
+                showBanner("QUICK SETTINGS", "OK")
             }
             text.contains("notifikasi") || text.contains("notif") -> {
                 performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)

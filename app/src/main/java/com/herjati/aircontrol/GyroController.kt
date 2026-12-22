@@ -72,7 +72,8 @@ class GyroController(
         val gain = 980f * config.gyroSensitivity
         val dx = -smoothVx * dt * gain
         val ySign = if (config.invertGyroY) 1f else -1f
-        val dy = ySign * smoothVy * dt * gain
+        // Boost vertical gain slightly so reaching the top navbar requires minimal wrist tilt
+        val dy = ySign * smoothVy * dt * gain * 1.35f
 
         onMoveDelta(dx, dy)
     }
