@@ -1,86 +1,86 @@
 # Pixel3 AirControl
 
-Aplikasi Android berbasis **`AccessibilityService`** untuk mengoperasikan HP Android yang **layar sentuhnya (touchscreen) mati** tetapi layarnya masih hidup — tanpa memerlukan akses root.
+An Android **`AccessibilityService`** application designed to operate an Android smartphone with a **dead touchscreen** (display still working) completely hands-free or via hardware buttons — **no root required**.
 
-Dikembangkan & diuji langsung pada **Google Pixel 3 (`blueline`, Android 12)**, dan kompatibel untuk Android 9+ (`minSdk 28`).
-
----
-
-## Fitur Utama
-
-1. **Mode Gyroscope (*Air-Mouse*)**
-   - Menggeser kursor virtual secara halus dengan memiringkan/memutar HP menggunakan sensor `TYPE_GYROSCOPE` (dilengkapi *deadzone* & *exponential smoothing*).
-   - **Edge-Swipe otomatis:** geser kursor ke 7% paling ujung tepi kiri/kanan layar (muncul indikator panah `←` / `→`) lalu tekan `Vol-` 1x untuk **Swipe Kiri / Kanan**.
-2. **Mode Gesture Tangan (*Air-Swipe* — MediaPipe Hand Landmarker Offline)**
-   - Menggunakan kamera depan + **MediaPipe Hand Landmarker** (`hand_landmarker.task`) dengan akselerasi TFLite XNNPACK 100% offline.
-   - Lambaikan tangan ke **Kanan / Kiri / Atas / Bawah** untuk Swipe Kanan / Kiri / Scroll Bawah / Scroll Atas (dilengkapi cooldown anti-*bounce* 0,8 detik).
-   - **Pinch** (jempol + telunjuk bertemu ~0,2 detik) untuk **Klik / Tap**.
-3. **Mode Kamera Wajah (ML Kit Face Detection Offline)**
-   - Gerak kepala (yaw & pitch) mengarahkan kursor; **senyum lebar** atau **kedip lama (~0,5 detik)** untuk klik.
-4. **Voice Command Bahasa Indonesia (`SpeechRecognizer` `id-ID`)**
-   - Membuka aplikasi, mengetik langsung ke kolom input/chat (`ACTION_SET_TEXT`), mengetuk tombol berdasarkan teks di layar (`AccessibilityNodeInfo`), scroll, navigasi sistem, hingga jepret kamera.
-5. **Auto-Scroll (Mode Baca & Reels/TikTok/Shorts)**
-   - Scroll otomatis untuk membaca artikel/feed atau swipe video tiap interval detik tertentu (bisa diatur di dashboard).
-6. **Auto-Yield & Auto-Resume Kamera + Instant Shutter**
-   - Saat aplikasi kamera dibuka (`Google Camera`, `Open Camera`, kamera WA, QRIS, video call), layanan kamera latar belakang otomatis *pause* & menyerahkan akses kamera sepenuhnya ke aplikasi kamera (pindah sementara ke Gyro), lalu otomatis aktif kembali setelah keluar kamera.
-   - Di dalam aplikasi kamera, `Vol-` 1x otomatis menekan tombol **Shutter**, dan `Vol+` 3x langsung toggle **`GYRO` ↔ `VOLUME NORMAL`** tanpa terjebak konflik kamera.
-7. **Micro-HUD Minimalis**
-   - Lencana status mungil semi-transparan (`~19dp`) di pojok kanan atas yang tidak menghalangi header aplikasi, plus notifikasi aksi singkat 1,5 detik.
+Built and tested on **Google Pixel 3 (`blueline`, Android 12)**, compatible with Android 9+ (`minSdk 28`).
 
 ---
 
-## Kontrol Tombol Volume
+## Key Features
 
-| Kombinasi Tombol | Aksi |
+1. **Gyroscope Air-Mouse Mode**
+   - Smooth virtual cursor controlled by tilting/rotating the phone using `Sensor.TYPE_GYROSCOPE` with deadzone filtering and exponential smoothing.
+   - **Edge-Swipe:** Move the cursor to the outermost 7% left/right edge of the screen (an `←` / `→` arrow indicator appears) and single-click `Vol-` to swipe left or right.
+2. **Hand Air-Gesture Mode (Offline MediaPipe Hand Landmarker)**
+   - Uses the front camera with **MediaPipe Hand Landmarker** (`hand_landmarker.task`) accelerated by TFLite XNNPACK, running 100% offline.
+   - Wave your hand **Right / Left / Up / Down** to swipe right, swipe left, scroll down (next video), or scroll up (previous video), with an automatic 0.8s anti-bounce cooldown.
+   - **Pinch** (thumb + index finger held ~0.2s) to tap/click at the cursor position.
+3. **Face / Head Camera Mode (Offline ML Kit Face Detection)**
+   - Head yaw & pitch steer the floating cursor; **big smile** or **long blink (~0.5s)** triggers a tap.
+4. **Voice Commands (`SpeechRecognizer`, Indonesian `id-ID` + English aliases)**
+   - Open installed apps, type directly into active input/chat fields (`ACTION_SET_TEXT`), click on-screen UI elements by text (`AccessibilityNodeInfo`), scroll, navigate system actions, and trigger camera shutter.
+5. **Auto-Scroll (Reading & Reels/TikTok/Shorts Modes)**
+   - Automatic scrolling for reading articles/feeds or interval swiping for short-form videos, with configurable speed in the dashboard.
+6. **Automatic Camera Auto-Yield, Auto-Resume & Instant Shutter**
+   - Automatically pauses background hand/face tracking and releases camera access whenever a camera, QR scanner, or video-call app (`Google Camera`, `Open Camera`, WhatsApp Camera/Call, etc.) is opened, switching temporarily to Gyro mode — and automatically resumes once you exit the camera app.
+   - Inside camera apps, **`Vol-` (1x click)** triggers the **Shutter / Record** button directly, and **`Vol+` (3x quick clicks)** toggles cleanly between **`GYRO` ↔ `VOLUME NORMAL`** without camera contention.
+7. **Minimalist Micro-HUD**
+   - Compact, semi-transparent status badge (`~19dp` tall) tucked neatly at the top-right corner below the status bar so it never blocks app headers, briefly expanding for 1.5s on actions/voice feedback.
+
+---
+
+## Volume Button Controls
+
+| Button Action | Behavior |
 |---|---|
-| **`Vol+` (1x klik)** | **Klik / Tap** di posisi kursor |
-| **`Vol+` (2x klik cepat)** | **Reset Kursor ke Tengah** *(+ kalibrasi ulang wajah di Mode Kamera)* |
-| **`Vol+` (3x klik cepat)** | **Ganti Mode** (`GYRO` → `GESTURE TANGAN` → `KAMERA WAJAH` → `VOLUME NORMAL`). Di dalam aplikasi Kamera langsung toggle `GYRO` ↔ `VOLUME NORMAL`. Di mode `VOLUME NORMAL`, tekan `Vol+` 3x cepat lagi untuk membangunkan kursor |
-| **`Vol+` (tahan ~0,6 dtk)** | **Mulai / Matikan Voice Command** (Bahasa Indonesia) |
-| **`Vol-` (1x klik)** | **Scroll Bawah** *(tepi kiri/kanan 7% = **Swipe Kiri/Kanan**; di aplikasi Kamera = **Jepret Shutter**; saat Auto-Scroll aktif = **Stop**)* |
-| **`Vol-` (2x klik cepat)** | **Scroll Atas** |
-| **`Vol-` (3x klik cepat)** | **Beranda (Home)** |
-| **`Vol-` (tahan ~0,6 dtk)** | **Kembali (Back)** |
+| **`Vol+` (1x click)** | **Tap / Click** at the current cursor position |
+| **`Vol+` (2x quick clicks)** | **Recenter Cursor** to the middle of the screen *(also recalibrates neutral head pose in Face mode)* |
+| **`Vol+` (3x quick clicks)** | **Cycle Control Mode** (`GYRO` → `HAND GESTURE` → `FACE CAMERA` → `VOLUME NORMAL`). Inside camera apps, toggles directly between `GYRO` ↔ `VOLUME NORMAL`. While in `VOLUME NORMAL`, press `Vol+` 3x quickly again to re-enable AirControl |
+| **`Vol+` (hold ~0.6s)** | **Start / Stop Voice Command** listening |
+| **`Vol-` (1x click)** | **Scroll Down** *(at 7% left/right screen edge = **Swipe Left/Right**; inside Camera apps = **Shutter / Record**; while Auto-Scroll is active = **Stop Auto-Scroll**)* |
+| **`Vol-` (2x quick clicks)** | **Scroll Up** |
+| **`Vol-` (3x quick clicks)** | **Home** |
+| **`Vol-` (hold ~0.6s)** | **Back** |
 
 ---
 
-## Daftar Perintah Suara (Bahasa Indonesia)
+## Voice Commands
 
-Tahan **`Vol+`** hingga HP bergetar singkat, lalu ucapkan:
+Hold **`Vol+`** until the phone briefly vibrates, then speak a command *(default recognizer locale is `id-ID`; common English aliases are also supported)*:
 
-| Kategori | Contoh Perintah | Aksi |
+| Category | Spoken Keywords | Action |
 |---|---|---|
-| **Klik & Tahan** | `"klik"`, `"tekan"`, `"tap"`, `"pilih"` | Klik di posisi kursor |
-| | `"tahan"`, `"long press"` | Tekan lama (*long press*) di posisi kursor |
-| | `"klik [teks tombol]"` *(mis. `"klik kirim"`, `"klik cari"`)* | Cari elemen di layar berdasarkan teks & klik |
-| **Ketik & Kirim** | `"ketik [kalimat]"`, `"tulis [kalimat]"` | Masukkan teks ke kolom input aktif |
-| | `"kirim"`, `"send"` | Tekan tombol Kirim / Send |
-| **Buka Aplikasi** | `"buka wa"`, `"buka youtube"`, `"buka tiktok"`, `"buka chrome"`, `"buka pengaturan"` | Cari & buka aplikasi terinstall (mendukung alias `wa`, `ig`, `yt`, `fb`, `playstore`, `galeri`, dll.) |
-| **Scroll & Swipe** | `"bawah"`, `"atas"`, `"kiri"`, `"kanan"`, `"lanjut"` | Scroll / swipe layar |
-| **Auto-Scroll** | `"auto scroll"` / `"auto baca"`, `"tiktok"` / `"reels"`, `"berhenti"` | Mulai/hentikan Auto-Scroll |
-| **Kamera** | `"foto"`, `"jepret"`, `"potret"`, `"rekam"` | Tekan tombol shutter / rekam kamera |
-| **Navigasi** | `"kembali"`, `"beranda"`, `"aplikasi"`, `"notifikasi"`, `"kunci layar"` | Aksi navigasi sistem |
-| **Mode & Kursor** | `"mode gyro"`, `"mode tangan"`, `"mode kamera"`, `"mode normal"`, `"tengah"` | Ganti mode atau reset kursor ke tengah |
+| **Click & Long Press** | `"klik"`, `"tekan"`, `"tap"`, `"pilih"` | Tap at the current cursor position |
+| | `"tahan"`, `"long press"` | Long press at the current cursor position |
+| | `"klik [label]"` / `"tap [label]"` *(e.g. `"klik kirim"`, `"klik cari"`)* | Find matching UI node by text/description and click it |
+| **Type & Send** | `"ketik [message]"`, `"tulis [message]"` | Insert spoken text into the active/focused text field |
+| | `"kirim"`, `"send"` | Click the Send button (or tap at cursor) |
+| **Launch Apps** | `"buka [app]"` / `"open [app]"` *(e.g. `"buka wa"`, `"buka youtube"`, `"buka chrome"`)* | Fuzzy-match and launch any installed app (supports shortcuts like `wa`, `ig`, `yt`, `fb`, `playstore`, `pengaturan`, `galeri`) |
+| **Scroll & Swipe** | `"bawah"`, `"atas"`, `"kiri"`, `"kanan"`, `"lanjut"`, `"next"` | Scroll or swipe in the requested direction |
+| **Auto-Scroll** | `"auto scroll"` / `"auto baca"`, `"tiktok"` / `"reels"` / `"shorts"`, `"berhenti"` / `"stop"` | Start Reading/Video Auto-Scroll or stop it |
+| **Camera** | `"foto"`, `"jepret"`, `"potret"`, `"rekam"`, `"shutter"` | Trigger the camera shutter / record button |
+| **System Navigation** | `"kembali"` / `"back"`, `"beranda"` / `"home"`, `"aplikasi"` / `"recent"`, `"notifikasi"`, `"kunci layar"` | Trigger Android global system actions |
+| **Mode & Cursor** | `"mode gyro"`, `"mode tangan"`, `"mode kamera"`, `"mode normal"`, `"tengah"` / `"reset"` | Switch control mode or recenter cursor |
 
 ---
 
-## Struktur Proyek
+## Project Structure
 
 ```text
 app/src/main/
 ├── assets/
-│   └── hand_landmarker.task                # Model MediaPipe Hand Landmarker (offline)
+│   └── hand_landmarker.task                # Offline MediaPipe Hand Landmarker model
 ├── java/com/herjati/aircontrol/
-│   ├── AirControlAccessibilityService.kt   # Inti layanan Accessibility, volume key interceptor, gesture, voice parser, auto-yield kamera
-│   ├── AirControlBridge.kt                 # Bridge komunikasi antara Service & UI
-│   ├── AutoScrollController.kt             # Engine Auto-Scroll (mode Baca & Reels/TikTok)
-│   ├── CameraHeadService.kt                # Foreground service Kamera Wajah (CameraX + ML Kit Face Detection)
-│   ├── ControlConfig.kt                    # Penyimpanan preferensi mode & sensitivitas
-│   ├── CursorOverlayView.kt                # Kursor overlay, Edge-Swipe indicator, & micro-HUD
-│   ├── GyroController.kt                   # Engine air-mouse berbasis sensor Gyroscope
-│   ├── HandGestureService.kt               # Foreground service Gesture Tangan (CameraX + MediaPipe Hand Landmarker)
-│   ├── MainActivity.kt                     # Dashboard kontrol & pengaturan sensitivitas
-│   └── VoiceCommandController.kt           # Engine SpeechRecognizer Bahasa Indonesia
+│   ├── AirControlAccessibilityService.kt   # Core AccessibilityService, volume key handler, gesture dispatcher, voice parser, camera auto-yield
+│   ├── AirControlBridge.kt                 # Lightweight service-to-UI bridge
+│   ├── AutoScrollController.kt             # Reading & Reels/TikTok auto-scroll engine
+│   ├── CameraHeadService.kt                # Front-camera head/face gesture foreground service (CameraX + ML Kit)
+│   ├── ControlConfig.kt                    # SharedPreferences-backed settings & sensitivity config
+│   ├── CursorOverlayView.kt                # Floating cursor, edge-swipe indicator, and minimalist micro-HUD
+│   ├── GyroController.kt                   # Gyroscope air-mouse controller
+│   ├── HandGestureService.kt               # Front-camera 4-way hand swipe & pinch foreground service (CameraX + MediaPipe)
+│   ├── MainActivity.kt                     # Control dashboard & sensitivity sliders
+│   └── VoiceCommandController.kt           # Android SpeechRecognizer wrapper
 └── res/
     ├── layout/activity_main.xml
     └── xml/accessibility_service_config.xml
@@ -88,22 +88,22 @@ app/src/main/
 
 ---
 
-## Cara Build & Install (Tanpa Menyentuh Layar HP)
+## Build & Zero-Touch ADB Installation
 
-### Prasyarat
-- JDK 17 / 21 (mis. JetBrains Runtime bawaan Android Studio)
+### Prerequisites
+- JDK 17 or 21 (e.g., Android Studio JetBrains Runtime)
 - Android SDK (`compileSdk 35`, `minSdk 28`, `targetSdk 34`)
 - Gradle 8.10.2+
-- USB Debugging aktif di HP Android
+- USB Debugging enabled on the target Android device
 
-### 1. Build APK
+### 1. Build the Debug APK
 ```bash
 gradle assembleDebug
 ```
-APK hasil build akan berada di `app/build/outputs/apk/debug/app-debug.apk`.
+The compiled APK will be generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
-### 2. Install & Aktifkan Otomatis via ADB
-Di Windows, cukup jalankan `INSTALL_DAN_AKTIFKAN_PIXEL3.bat`, atau jalankan manual lewat ADB:
+### 2. Install & Enable Automatically via ADB (No Touch Needed)
+On Windows, run `INSTALL_DAN_AKTIFKAN_PIXEL3.bat`, or execute the ADB commands manually:
 
 ```bash
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
@@ -114,7 +114,7 @@ adb shell settings put secure accessibility_enabled 1
 adb shell am start -n com.herjati.aircontrol/.MainActivity
 ```
 
-### 3. Kontrol / Tes via Broadcast ADB (Opsional)
+### 3. Remote Testing via ADB Broadcast (Optional)
 ```bash
 adb shell am broadcast -a com.herjati.aircontrol.ACTION_CMD --es cmd "mode tangan"
 adb shell am broadcast -a com.herjati.aircontrol.ACTION_CMD --es cmd "buka wa"
@@ -125,6 +125,6 @@ adb shell am broadcast -a com.herjati.aircontrol.ACTION_CMD --es cmd "buka wa"
 ## Tech Stack
 - **Kotlin** & **Android AccessibilityService API**
 - **CameraX** (`camera-core`, `camera-camera2`, `camera-lifecycle`)
-- **Google ML Kit Face Detection** (offline)
+- **Google ML Kit Face Detection** (on-device offline)
 - **Google MediaPipe Hand Landmarker** (`tasks-vision`, TFLite XNNPACK offline)
-- **Android `SpeechRecognizer`** (`id-ID`)
+- **Android `SpeechRecognizer`**
