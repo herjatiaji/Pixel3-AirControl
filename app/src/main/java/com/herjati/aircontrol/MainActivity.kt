@@ -20,9 +20,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var config: ControlConfig
     private lateinit var tvStatus: TextView
     private lateinit var tvGyroSens: TextView
-    private lateinit var tvCamSens: TextView
     private lateinit var tvReelsSec: TextView
-    private lateinit var tvHandSens: TextView
 
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -37,43 +35,19 @@ class MainActivity : AppCompatActivity() {
 
         tvStatus = findViewById(R.id.tvStatus)
         tvGyroSens = findViewById(R.id.tvGyroSens)
-        tvCamSens = findViewById(R.id.tvCamSens)
         tvReelsSec = findViewById(R.id.tvReelsSec)
-        tvHandSens = findViewById(R.id.tvHandSens)
 
         findViewById<Button>(R.id.btnOpenAccessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
         findViewById<Button>(R.id.btnGrantPerms).setOnClickListener {
-            permLauncher.launch(
-                arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
-            )
+            permLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
         }
 
         findViewById<Button>(R.id.btnModeGyro).setOnClickListener {
             config.controlMode = ControlMode.GYRO
             AirControlBridge.getService()?.applyControlMode(ControlMode.GYRO)
-            updateUi()
-        }
-
-        findViewById<Button>(R.id.btnModeHand).setOnClickListener {
-            if (!hasPerm(Manifest.permission.CAMERA)) {
-                permLauncher.launch(arrayOf(Manifest.permission.CAMERA))
-                return@setOnClickListener
-            }
-            config.controlMode = ControlMode.HAND_GESTURE
-            AirControlBridge.getService()?.applyControlMode(ControlMode.HAND_GESTURE)
-            updateUi()
-        }
-
-        findViewById<Button>(R.id.btnModeCamera).setOnClickListener {
-            if (!hasPerm(Manifest.permission.CAMERA)) {
-                permLauncher.launch(arrayOf(Manifest.permission.CAMERA))
-                return@setOnClickListener
-            }
-            config.controlMode = ControlMode.CAMERA
-            AirControlBridge.getService()?.applyControlMode(ControlMode.CAMERA)
             updateUi()
         }
 
@@ -135,18 +109,6 @@ class MainActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
 
-        val sbCam = findViewById<SeekBar>(R.id.sbCamSens)
-        sbCam.progress = ((config.cameraSensitivity - 0.5f) * 10f).toInt().coerceIn(0, 30)
-        sbCam.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val value = 0.5f + progress * 0.1f
-                config.cameraSensitivity = value
-                tvCamSens.text = String.format("Sensitivitas Kamera Wajah: %.1fx", value)
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
-
         val sbReels = findViewById<SeekBar>(R.id.sbReelsSec)
         sbReels.progress = (config.reelsIntervalSec - 3).coerceIn(0, 27)
         sbReels.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -159,31 +121,9 @@ class MainActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
         })
 
-        val sbHand = findViewById<SeekBar>(R.id.sbHandSens)
-        sbHand.progress = ((config.handSwipeSensitivity - 0.6f) * 10f).toInt().coerceIn(0, 16)
-        sbHand.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val value = 0.6f + progress * 0.1f
-                config.handSwipeSensitivity = value
-                tvHandSens.text = String.format("Sensitivitas Swipe Tangan: %.1fx", value)
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
-
-        findViewById<Switch>(R.id.swHandPinch).apply {
-            isChecked = config.handPinchClickEnabled
-            setOnCheckedChangeListener { _, checked -> config.handPinchClickEnabled = checked }
-        }
-
-        findViewById<Switch>(R.id.swSmileClick).apply {
-            isChecked = config.cameraSmileClickEnabled
-            setOnCheckedChangeListener { _, checked -> config.cameraSmileClickEnabled = checked }
-        }
-
-        findViewById<Switch>(R.id.swBlinkClick).apply {
-            isChecked = config.cameraBlinkClickEnabled
-            setOnCheckedChangeListener { _, checked -> config.cameraBlinkClickEnabled = checked }
+        findViewById<Switch>(R.id.swAutoHideIdle).apply {
+            isChecked = config.autoHideCursorWhenIdle
+            setOnCheckedChangeListener { _, checked -> config.autoHideCursorWhenIdle = checked }
         }
 
         findViewById<Switch>(R.id.swVoiceContinuous).apply {
@@ -224,16 +164,13 @@ class MainActivity : AppCompatActivity() {
     private fun updateUi() {
         val svc = AirControlBridge.getService()
         val svcState = if (svc != null) "AKTIF" else "BELUM AKTIF"
-        val camState = if (hasPerm(Manifest.permission.CAMERA)) "OK" else "Belum izin"
         val micState = if (hasPerm(Manifest.permission.RECORD_AUDIO)) "OK" else "Belum izin"
         val scrollState = svc?.getAutoScrollMode()?.label ?: "OFF"
         tvStatus.text =
             "Accessibility: $svcState | Mode: ${config.controlMode.label}\n" +
-                "Kamera: $camState | Mic: $micState | Auto-Scroll: $scrollState"
+                "Mic: $micState | Auto-Scroll: $scrollState | Hemat Daya: ON"
         tvGyroSens.text = String.format("Sensitivitas Gyro: %.1fx", config.gyroSensitivity)
-        tvCamSens.text = String.format("Sensitivitas Kamera Wajah: %.1fx", config.cameraSensitivity)
         tvReelsSec.text = "Interval Auto Reels/TikTok: ${config.reelsIntervalSec} detik"
-        tvHandSens.text = String.format("Sensitivitas Swipe Tangan: %.1fx", config.handSwipeSensitivity)
     }
 
     private fun hasPerm(permission: String): Boolean =

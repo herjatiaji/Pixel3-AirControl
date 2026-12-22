@@ -5,8 +5,6 @@ import android.content.SharedPreferences
 
 enum class ControlMode(val label: String) {
     GYRO("GYRO"),
-    HAND_GESTURE("GESTURE TANGAN"),
-    CAMERA("KAMERA WAJAH"),
     PAUSED("VOL NORMAL")
 }
 
@@ -30,18 +28,6 @@ class ControlConfig(context: Context) {
         get() = prefs.getFloat("gyro_sensitivity", 1.3f).coerceIn(0.4f, 3.5f)
         set(value) = prefs.edit().putFloat("gyro_sensitivity", value.coerceIn(0.4f, 3.5f)).apply()
 
-    var cameraSensitivity: Float
-        get() = prefs.getFloat("camera_sensitivity", 1.4f).coerceIn(0.5f, 3.5f)
-        set(value) = prefs.edit().putFloat("camera_sensitivity", value.coerceIn(0.5f, 3.5f)).apply()
-
-    var cameraSmileClickEnabled: Boolean
-        get() = prefs.getBoolean("camera_smile_click", true)
-        set(value) = prefs.edit().putBoolean("camera_smile_click", value).apply()
-
-    var cameraBlinkClickEnabled: Boolean
-        get() = prefs.getBoolean("camera_blink_click", true)
-        set(value) = prefs.edit().putBoolean("camera_blink_click", value).apply()
-
     var reelsIntervalSec: Int
         get() = prefs.getInt("reels_interval_sec", 10).coerceIn(3, 30)
         set(value) = prefs.edit().putInt("reels_interval_sec", value.coerceIn(3, 30)).apply()
@@ -58,11 +44,7 @@ class ControlConfig(context: Context) {
         get() = prefs.getBoolean("invert_gyro_y", false)
         set(value) = prefs.edit().putBoolean("invert_gyro_y", value).apply()
 
-    var handSwipeSensitivity: Float
-        get() = prefs.getFloat("hand_swipe_sensitivity", 1.1f).coerceIn(0.6f, 2.2f)
-        set(value) = prefs.edit().putFloat("hand_swipe_sensitivity", value.coerceIn(0.6f, 2.2f)).apply()
-
-    var handPinchClickEnabled: Boolean
-        get() = prefs.getBoolean("hand_pinch_click", true)
-        set(value) = prefs.edit().putBoolean("hand_pinch_click", value).apply()
+    var autoHideCursorWhenIdle: Boolean
+        get() = prefs.getBoolean("auto_hide_idle", true)
+        set(value) = prefs.edit().putBoolean("auto_hide_idle", value).apply()
 }

@@ -11,7 +11,6 @@ import android.graphics.Color
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
-import android.hardware.camera2.CameraManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -25,6 +24,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.util.Locale
+import kotlin.math.abs
 
 class AirControlAccessibilityService : AccessibilityService() {
 
@@ -51,37 +51,14 @@ class AirControlAccessibilityService : AccessibilityService() {
     private var volDownTapCount = 0
     private val pausedVolUpTimestamps = ArrayDeque<Long>()
 
-    // Automatic camera yield when user opens Camera / Video Call / QR apps
-    private var cameraManager: CameraManager? = null
-    private var suspendedCameraMode: ControlMode? = null
     private var currentForegroundPkg: String = ""
-    private var frontCameraAvailable = true
     private var lastNotifOpenMs = 0L
 
-    private val resumeCameraRunnable = Runnable {
-        val pending = suspendedCameraMode ?: return@Runnable
-        if (frontCameraAvailable && !isCameraApp(currentForegroundPkg, "")) {
-            suspendedCameraMode = null
-            applyControlMode(pending, announce = false)
-            showBanner("MODE ${pending.label} AKTIF LAGI", "Kamera sudah bebas dipakai kembali")
-        }
-    }
-
-    private val cameraAvailabilityCallback = object : CameraManager.AvailabilityCallback() {
-        override fun onCameraAvailable(cameraId: String) {
-            if (cameraId == "1") {
-                frontCameraAvailable = true
-                if (suspendedCameraMode != null && !isCameraApp(currentForegroundPkg, "")) {
-                    mainHandler.removeCallbacks(resumeCameraRunnable)
-                    mainHandler.postDelayed(resumeCameraRunnable, 900L)
-                }
-            }
-        }
-
-        override fun onCameraUnavailable(cameraId: String) {
-            if (cameraId == "1") {
-                frontCameraAvailable = false
-            }
+    // Auto-hide cursor after 12s of stillness to save OLED & GPU power when reading/watching videos
+    private val idleHideRunnable = Runnable {
+        if (config.controlMode == ControlMode.GYRO && config.autoHideCursorWhenIdle) {
+            cursorView.cursorVisible = false
+            cursorView.postInvalidate()
         }
     }
 
@@ -92,7 +69,7 @@ class AirControlAccessibilityService : AccessibilityService() {
             vibrate(45L)
             if (voiceController.isListening) {
                 voiceController.stopListening()
-                showBanner("MIC MATI", "Tahan Vol+ untuk perintah suara")
+                showBanner("MIC MATI")
             } else {
                 voiceController.startListening(config.voiceContinuous)
             }
@@ -105,7 +82,7 @@ class AirControlAccessibilityService : AccessibilityService() {
             volDownTapCount = 0
             vibrate(35L)
             performGlobalAction(GLOBAL_ACTION_BACK)
-            showBanner("KEMBALI (BACK)", "Tahan Vol- → Back")
+            showBanner("BACK")
         }
     }
 
@@ -119,18 +96,20 @@ class AirControlAccessibilityService : AccessibilityService() {
             }
             taps == 2 -> {
                 vibrate(25L)
-                val nearCenter = kotlin.math.abs(cursorX - screenWidth / 2f) < screenWidth * 0.12f &&
-                    kotlin.math.abs(cursorY - screenHeight / 2f) < screenHeight * 0.10f
+                wakeCursor()
+                val nearCenter = abs(cursorX - screenWidth / 2f) < screenWidth * 0.12f &&
+                    abs(cursorY - screenHeight / 2f) < screenHeight * 0.10f
                 if (nearCenter) {
                     jumpCursorToTopNavbar()
-                    showBanner("LOMPAT KE ATAS ↓", "Vol- 1x=Notif | Geser kiri/kanan=Navbar")
+                    showBanner("NAVBAR ATAS ↓")
                 } else {
                     recenterCursor()
-                    showBanner("RESET TENGAH", "Vol+ 2x lagi = Lompat ke Navbar Atas")
+                    showBanner("RESET TENGAH")
                 }
             }
             taps == 1 -> {
                 vibrate(18L)
+                wakeCursor()
                 performTap(cursorX, cursorY)
             }
         }
@@ -142,51 +121,50 @@ class AirControlAccessibilityService : AccessibilityService() {
         if (autoScrollController.currentMode != AutoScrollMode.OFF && taps == 1) {
             autoScrollController.stop()
             vibrate(30L)
-            showBanner("AUTO-SCROLL STOP", "Tekan Vol- lagi untuk scroll manual")
+            showBanner("AUTO-SCROLL STOP")
             return@Runnable
         }
         when {
             taps >= 3 -> {
                 vibrate(35L)
                 performGlobalAction(GLOBAL_ACTION_HOME)
-                showBanner("BERANDA (HOME)", "Vol- 3x → Home")
+                showBanner("HOME")
             }
             taps == 2 -> {
                 vibrate(18L)
                 if (!isCameraApp(currentForegroundPkg, "") && cursorY <= screenHeight * 0.07f) {
                     performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
-                    showBanner("QUICK SETTINGS", "Tepi atas + Vol- 2x")
+                    showBanner("QUICK SETTINGS")
                 } else {
                     performScrollUp()
-                    showBanner("SCROLL ATAS", "Vol- 2x")
                 }
             }
             taps == 1 -> {
                 vibrate(18L)
                 if (isCameraApp(currentForegroundPkg, "")) {
                     if (clickCameraShutter()) {
-                        showBanner("SHUTTER JEPRET!", "Vol- 1x di Kamera")
+                        showBanner("SHUTTER!")
                     } else {
                         performTap(screenWidth * 0.5f, screenHeight * 0.85f)
-                        showBanner("SHUTTER TAP", "Vol- 1x di Kamera")
+                        showBanner("SHUTTER!")
                     }
                 } else if (cursorY <= screenHeight * 0.07f) {
                     val now = SystemClock.uptimeMillis()
                     if (now - lastNotifOpenMs < 4000L) {
                         lastNotifOpenMs = 0L
                         performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
-                        showBanner("QUICK SETTINGS", "Tepi atas + Vol-")
+                        showBanner("QUICK SETTINGS")
                     } else {
                         lastNotifOpenMs = now
                         performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
-                        showBanner("NOTIFIKASI", "Tekan Vol- lagi = Quick Settings")
+                        showBanner("NOTIFIKASI")
                     }
                 } else if (cursorX <= screenWidth * 0.07f) {
                     performSwipeLeft()
-                    showBanner("← SWIPE KIRI", "Edge-Swipe tepi kiri + Vol-")
+                    showBanner("← SWIPE KIRI")
                 } else if (cursorX >= screenWidth * 0.93f) {
                     performSwipeRight()
-                    showBanner("SWIPE KANAN →", "Edge-Swipe tepi kanan + Vol-")
+                    showBanner("SWIPE KANAN →")
                 } else {
                     performScrollDown()
                 }
@@ -201,8 +179,7 @@ class AirControlAccessibilityService : AccessibilityService() {
                     gyroController.stop()
                     autoScrollController.stop()
                     voiceController.stopListening()
-                    CameraHeadService.stop(this@AirControlAccessibilityService)
-                    HandGestureService.stop(this@AirControlAccessibilityService)
+                    mainHandler.removeCallbacks(idleHideRunnable)
                 }
                 Intent.ACTION_SCREEN_ON -> {
                     applyControlMode(config.controlMode, announce = false)
@@ -258,7 +235,7 @@ class AirControlAccessibilityService : AccessibilityService() {
                 handleVoiceCommand(text)
             },
             onErrorMessage = { msg ->
-                showBanner("SUARA", msg)
+                showBanner(msg)
             }
         )
 
@@ -274,10 +251,6 @@ class AirControlAccessibilityService : AccessibilityService() {
         }
 
         AirControlBridge.attachService(this)
-        cameraManager = getSystemService(CAMERA_SERVICE) as? CameraManager
-        runCatching {
-            cameraManager?.registerAvailabilityCallback(cameraAvailabilityCallback, mainHandler)
-        }
         applyControlMode(config.controlMode, announce = true)
     }
 
@@ -298,31 +271,17 @@ class AirControlAccessibilityService : AccessibilityService() {
         windowManager.addView(cursorView, params)
     }
 
-    fun applyControlMode(mode: ControlMode, announce: Boolean = true, keepSuspended: Boolean = false) {
-        if (!keepSuspended && mode != ControlMode.GYRO) {
-            suspendedCameraMode = null
-        }
+    fun applyControlMode(mode: ControlMode, announce: Boolean = true) {
         config.controlMode = mode
         gyroController.stop()
-        CameraHeadService.stop(this)
-        HandGestureService.stop(this)
+        mainHandler.removeCallbacks(idleHideRunnable)
 
         when (mode) {
             ControlMode.GYRO -> {
                 cursorView.cursorVisible = true
                 recenterCursor()
                 gyroController.start()
-            }
-            ControlMode.HAND_GESTURE -> {
-                cursorView.cursorVisible = true
-                recenterCursor()
-                gyroController.start()
-                HandGestureService.start(this)
-            }
-            ControlMode.CAMERA -> {
-                cursorView.cursorVisible = true
-                recenterCursor()
-                CameraHeadService.start(this)
+                scheduleIdleHide()
             }
             ControlMode.PAUSED -> {
                 cursorView.cursorVisible = false
@@ -335,47 +294,11 @@ class AirControlAccessibilityService : AccessibilityService() {
         AirControlBridge.notifyUi()
     }
 
-    fun suspendCameraForExternalApp(reason: String) {
-        mainHandler.post {
-            val current = config.controlMode
-            if (current == ControlMode.HAND_GESTURE || current == ControlMode.CAMERA) {
-                suspendedCameraMode = current
-                CameraHeadService.stop(this)
-                HandGestureService.stop(this)
-                config.controlMode = ControlMode.GYRO
-                cursorView.cursorVisible = true
-                gyroController.start()
-                refreshHud()
-                showBanner("KAMERA DILEPAS SEMENTARA", "$reason → Gyro aktif (otomatis balik)")
-                AirControlBridge.notifyUi()
-            }
-        }
-    }
-
     fun cycleControlMode() {
-        val cameraBusy = isCameraApp(currentForegroundPkg, "") || !frontCameraAvailable
-        if (cameraBusy) {
-            // Skip HAND_GESTURE and CAMERA while another app owns the camera!
-            // Toggle directly between GYRO <-> PAUSED (VOLUME NORMAL / hardware shutter).
-            val next = if (config.controlMode == ControlMode.PAUSED) {
-                ControlMode.GYRO
-            } else {
-                ControlMode.PAUSED
-            }
-            applyControlMode(next, announce = true, keepSuspended = true)
-            if (next == ControlMode.PAUSED) {
-                showBanner("VOLUME NORMAL (SHUTTER)", "Tekan Vol+/Vol- untuk foto | Vol+ 3x=Kursor lagi")
-            } else {
-                showBanner("GYRO (KAMERA APP)", "Vol- 1x=Jepret | Vol+ 1x=Klik | Vol+ 3x=Vol Normal")
-            }
-            return
-        }
-
-        val next = when (config.controlMode) {
-            ControlMode.GYRO -> ControlMode.HAND_GESTURE
-            ControlMode.HAND_GESTURE -> ControlMode.CAMERA
-            ControlMode.CAMERA -> ControlMode.PAUSED
-            ControlMode.PAUSED -> ControlMode.GYRO
+        val next = if (config.controlMode == ControlMode.GYRO) {
+            ControlMode.PAUSED
+        } else {
+            ControlMode.GYRO
         }
         applyControlMode(next, announce = true)
     }
@@ -396,26 +319,47 @@ class AirControlAccessibilityService : AccessibilityService() {
 
     fun isVoiceListening(): Boolean = voiceController.isListening
 
+    private fun wakeCursor() {
+        if (config.controlMode == ControlMode.GYRO) {
+            if (!cursorView.cursorVisible) {
+                cursorView.cursorVisible = true
+                cursorView.postInvalidate()
+            }
+            scheduleIdleHide()
+        }
+    }
+
+    private fun scheduleIdleHide() {
+        mainHandler.removeCallbacks(idleHideRunnable)
+        if (config.autoHideCursorWhenIdle) {
+            mainHandler.postDelayed(idleHideRunnable, 12_000L)
+        }
+    }
+
     fun recenterCursor() {
         cursorX = screenWidth / 2f
         cursorY = screenHeight / 2f
+        cursorView.cursorVisible = true
         cursorView.edgeZone = 0
         cursorView.updateCursor(cursorX, cursorY)
-        if (config.controlMode == ControlMode.CAMERA) {
-            CameraHeadService.recalibrate(this)
-        }
+        scheduleIdleHide()
     }
 
     fun jumpCursorToTopNavbar() {
         cursorX = screenWidth / 2f
         cursorY = (screenHeight * 0.045f).coerceAtLeast(24f)
+        cursorView.cursorVisible = true
         cursorView.edgeZone = if (isCameraApp(currentForegroundPkg, "")) 0 else 2
         cursorView.updateCursor(cursorX, cursorY)
+        scheduleIdleHide()
     }
 
     fun moveCursorBy(dx: Float, dy: Float) {
         cursorX = (cursorX + dx).coerceIn(12f, screenWidth - 12f)
         cursorY = (cursorY + dy).coerceIn(12f, screenHeight - 12f)
+        if (!cursorView.cursorVisible && config.controlMode == ControlMode.GYRO) {
+            cursorView.cursorVisible = true
+        }
         cursorView.edgeZone = when {
             isCameraApp(currentForegroundPkg, "") -> 0
             cursorY <= screenHeight * 0.07f -> 2
@@ -424,54 +368,7 @@ class AirControlAccessibilityService : AccessibilityService() {
             else -> 0
         }
         cursorView.updateCursor(cursorX, cursorY)
-    }
-
-    fun performCameraTriggerTap(label: String) {
-        mainHandler.post {
-            vibrate(25L)
-            performTap(cursorX, cursorY)
-            showBanner(label, "Posisi (${cursorX.toInt()}, ${cursorY.toInt()})")
-        }
-    }
-
-    fun performHandAirGesture(gesture: AirHandGesture) {
-        mainHandler.post {
-            vibrate(22L)
-            when (gesture) {
-                AirHandGesture.SWIPE_RIGHT -> {
-                    performSwipeRight()
-                    showBanner("TANGAN → SWIPE KANAN", "Geser ke kanan")
-                }
-                AirHandGesture.SWIPE_LEFT -> {
-                    performSwipeLeft()
-                    showBanner("TANGAN ← SWIPE KIRI", "Geser ke kiri")
-                }
-                AirHandGesture.SWIPE_UP -> {
-                    performReelsSwipeUp()
-                    showBanner("TANGAN ↑ SWIPE ATAS", "Scroll bawah / lanjut")
-                }
-                AirHandGesture.SWIPE_DOWN -> {
-                    performScrollUp()
-                    showBanner("TANGAN ↓ SWIPE BAWAH", "Scroll atas / sebelumnya")
-                }
-                AirHandGesture.PINCH_CLICK -> {
-                    performTap(cursorX, cursorY)
-                    showBanner("TANGAN: PINCH → KLIK", "Tap di (${cursorX.toInt()}, ${cursorY.toInt()})")
-                }
-            }
-        }
-    }
-
-    fun onCameraError(msg: String) {
-        mainHandler.post {
-            val lower = msg.lowercase(Locale.ROOT)
-            if (lower.contains("in_use") || lower.contains("in use") || lower.contains("disconnected") || lower.contains("max_cameras")) {
-                suspendCameraForExternalApp("Kamera dipakai app lain")
-            } else {
-                showBanner("KAMERA ERROR", msg)
-                applyControlMode(ControlMode.GYRO, announce = false)
-            }
-        }
+        scheduleIdleHide()
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
@@ -480,7 +377,6 @@ class AirControlAccessibilityService : AccessibilityService() {
             return false
         }
 
-        // Track both volume buttons for chord detection (Vol+ + Vol- together = switch mode)
         if (event.action == KeyEvent.ACTION_DOWN) {
             if (event.repeatCount > 0) {
                 return config.controlMode != ControlMode.PAUSED || chordConsumed
@@ -500,7 +396,6 @@ class AirControlAccessibilityService : AccessibilityService() {
                 return true
             }
 
-            // In PAUSED mode, let volume buttons behave like normal Android volume!
             if (config.controlMode == ControlMode.PAUSED) {
                 return false
             }
@@ -532,7 +427,6 @@ class AirControlAccessibilityService : AccessibilityService() {
             }
 
             if (config.controlMode == ControlMode.PAUSED) {
-                // Allow normal volume adjustment, but detect 3x quick Vol+ to wake AirControl back up!
                 if (code == KeyEvent.KEYCODE_VOLUME_UP) {
                     val now = SystemClock.uptimeMillis()
                     pausedVolUpTimestamps.addLast(now)
@@ -541,8 +435,8 @@ class AirControlAccessibilityService : AccessibilityService() {
                     }
                     if (pausedVolUpTimestamps.size >= 3) {
                         pausedVolUpTimestamps.clear()
-                        applyControlMode(ControlMode.GYRO, announce = true, keepSuspended = true)
-                        showBanner("AIRCONTROL AKTIF", "Vol+ 3x → Kembali ke Mode GYRO")
+                        applyControlMode(ControlMode.GYRO, announce = true)
+                        showBanner("GYRO AKTIF")
                     }
                 }
                 return false
@@ -611,119 +505,115 @@ class AirControlAccessibilityService : AccessibilityService() {
 
     fun handleVoiceCommand(rawText: String) {
         val text = rawText.lowercase(Locale.ROOT).trim()
-        showBanner("SUARA: \"$rawText\"", "Memproses perintah...")
-
         when {
             text.startsWith("ketik ") || text.startsWith("tulis ") -> {
                 val content = rawText.substringAfter(" ").trim()
                 if (typeTextIntoFocusedField(content)) {
-                    showBanner("DIKETIK", "\"$content\"")
+                    showBanner("DIKETIK")
                 } else {
-                    showBanner("GAGAL KETIK", "Klik kolom teks dulu baru bilang 'ketik ...'")
+                    showBanner("KLIK KOLOM TEKS DULU")
                 }
             }
             text.startsWith("buka ") || text.startsWith("open ") -> {
                 val appQuery = text.substringAfter(" ").trim()
                 if (launchAppByName(appQuery)) {
-                    showBanner("BUKA APP", appQuery)
+                    showBanner("BUKA $appQuery")
                 } else {
-                    showBanner("APP TIDAK KETEMU", appQuery)
+                    showBanner("APP TIDAK KETEMU")
                 }
             }
             text.startsWith("klik ") || text.startsWith("tekan ") || text.startsWith("pilih ") || text.startsWith("tap ") -> {
                 val target = text.substringAfter(" ").trim()
                 if (clickNodeByText(target)) {
-                    showBanner("KLIK TEKS", target)
+                    showBanner("KLIK: $target")
                 } else {
-                    showBanner("TIDAK KETEMU", "\"$target\" tidak ada di layar")
+                    showBanner("TIDAK KETEMU")
                 }
             }
             text == "foto" || text == "jepret" || text == "potret" || text == "rekam" || text == "shutter" -> {
                 if (clickCameraShutter()) {
-                    showBanner("SHUTTER JEPRET!", "Perintah suara: $rawText")
+                    showBanner("SHUTTER!")
                 } else {
                     performTap(cursorX, cursorY)
-                    showBanner("TAP SHUTTER", "Di posisi kursor")
+                    showBanner("TAP SHUTTER")
                 }
             }
             text == "klik" || text == "tekan" || text == "tap" || text == "pilih" -> {
                 performTap(cursorX, cursorY)
-                showBanner("KLIK KURSOR", "(${cursorX.toInt()}, ${cursorY.toInt()})")
+                showBanner("KLIK")
             }
             text.contains("tahan") || text.contains("long press") -> {
                 performLongPress(cursorX, cursorY)
-                showBanner("TAHAN KURSOR", "(${cursorX.toInt()}, ${cursorY.toInt()})")
+                showBanner("LONG PRESS")
             }
             text == "kirim" || text == "send" -> {
                 if (!clickNodeByText("kirim") && !clickNodeByText("send")) {
                     performTap(cursorX, cursorY)
                 }
-                showBanner("KIRIM", "Tombol kirim ditekan")
+                showBanner("KIRIM")
             }
             text.contains("berhenti") || text.contains("stop") || text == "pause" -> {
                 autoScrollController.stop()
                 voiceController.stopListening()
-                showBanner("BERHENTI", "Auto-scroll & mic dimatikan")
+                showBanner("STOP")
             }
             text.contains("tiktok") || text.contains("reels") || text.contains("shorts") || text.contains("auto video") -> {
                 autoScrollController.start(AutoScrollMode.REELS_SWIPE)
-                showBanner("AUTO-SCROLL VIDEO", "Geser tiap ${config.reelsIntervalSec} detik")
+                showBanner("AUTO REELS")
             }
             text.contains("auto scroll") || text.contains("mulai scroll") || text.contains("auto baca") -> {
                 autoScrollController.start(AutoScrollMode.READ_SMOOTH)
-                showBanner("AUTO-SCROLL BACA", "Geser tiap ${config.readIntervalSec} detik")
+                showBanner("AUTO BACA")
             }
             text.contains("bawah") || text.contains("turun") || text == "lanjut" || text == "next" -> {
                 performScrollDown()
-                showBanner("SCROLL BAWAH", "OK")
+                showBanner("SCROLL BAWAH")
             }
             text.contains("atas") || text.contains("naik") -> {
                 performScrollUp()
-                showBanner("SCROLL ATAS", "OK")
+                showBanner("SCROLL ATAS")
             }
             text.contains("kiri") -> {
                 performSwipeLeft()
-                showBanner("GESER KIRI", "OK")
+                showBanner("← SWIPE KIRI")
             }
             text.contains("kanan") -> {
                 performSwipeRight()
-                showBanner("GESER KANAN", "OK")
+                showBanner("SWIPE KANAN →")
             }
             text.contains("kembali") || text == "back" || text == "balik" -> {
                 performGlobalAction(GLOBAL_ACTION_BACK)
-                showBanner("KEMBALI", "Back")
+                showBanner("BACK")
             }
             text.contains("beranda") || text == "home" || text == "utama" -> {
                 performGlobalAction(GLOBAL_ACTION_HOME)
-                showBanner("BERANDA", "Home")
+                showBanner("HOME")
             }
             text.contains("aplikasi") || text.contains("recent") || text.contains("riwayat") -> {
                 performGlobalAction(GLOBAL_ACTION_RECENTS)
-                showBanner("RECENT APPS", "OK")
+                showBanner("RECENT APPS")
             }
             text.contains("quick setting") || text.contains("pengaturan cepat") || text.contains("panel cepat") || text == "senter" -> {
                 performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
-                showBanner("QUICK SETTINGS", "OK")
+                showBanner("QUICK SETTINGS")
             }
             text.contains("notifikasi") || text.contains("notif") -> {
                 performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
-                showBanner("NOTIFIKASI", "OK")
+                showBanner("NOTIFIKASI")
             }
             text.contains("mode gyro") || text == "gyro" || text == "giro" -> {
                 applyControlMode(ControlMode.GYRO)
-            }
-            text.contains("mode tangan") || text.contains("gesture tangan") || text == "tangan" -> {
-                applyControlMode(ControlMode.HAND_GESTURE)
-            }
-            text.contains("mode kamera") || text == "kamera" || text.contains("wajah") -> {
-                applyControlMode(ControlMode.CAMERA)
             }
             text.contains("mode normal") || text.contains("mode volume") || text == "diam" -> {
                 applyControlMode(ControlMode.PAUSED)
             }
             text.contains("tengah") || text.contains("reset") -> {
                 recenterCursor()
-                showBanner("RESET KURSOR", "Ke tengah layar")
+                showBanner("RESET TENGAH")
+            }
+            text.contains("navbar") -> {
+                jumpCursorToTopNavbar()
+                showBanner("NAVBAR ATAS ↓")
             }
             text.contains("kunci layar") || text == "tidur" -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -731,11 +621,10 @@ class AirControlAccessibilityService : AccessibilityService() {
                 }
             }
             else -> {
-                // Fallback: try clicking whatever text was spoken!
                 if (clickNodeByText(text)) {
-                    showBanner("KLIK OTOMATIS", "\"$rawText\"")
+                    showBanner("KLIK: $rawText")
                 } else {
-                    showBanner("TIDAK DIKENALI", "\"$rawText\"")
+                    showBanner("? $rawText")
                 }
             }
         }
@@ -827,7 +716,6 @@ class AirControlAccessibilityService : AccessibilityService() {
         val root = rootInActiveWindow ?: return false
         var target = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
         if (target == null || !target.isEditable) {
-            // Find first editable EditText on screen
             val queue = ArrayDeque<AccessibilityNodeInfo>()
             queue.add(root)
             while (queue.isNotEmpty()) {
@@ -882,18 +770,16 @@ class AirControlAccessibilityService : AccessibilityService() {
         return true
     }
 
-    private fun showBanner(title: String, subtitle: String) {
+    private fun showBanner(title: String) {
         val accent = when {
             voiceController.isListening -> Color.parseColor("#FF5252")
             autoScrollController.currentMode != AutoScrollMode.OFF -> Color.parseColor("#FFD600")
-            config.controlMode == ControlMode.HAND_GESTURE -> Color.parseColor("#FF9100")
-            config.controlMode == ControlMode.CAMERA -> Color.parseColor("#00E676")
             config.controlMode == ControlMode.PAUSED -> Color.parseColor("#90A4AE")
             else -> Color.parseColor("#00E5FF")
         }
-        cursorView.updateStatus(title, subtitle, accent, voiceController.isListening, subtle = false)
+        cursorView.updateStatus(title, "", accent, voiceController.isListening, subtle = false)
         mainHandler.removeCallbacks(resetHudRunnable)
-        mainHandler.postDelayed(resetHudRunnable, 1500L)
+        mainHandler.postDelayed(resetHudRunnable, 1400L)
     }
 
     private val resetHudRunnable = Runnable { refreshHud() }
@@ -901,23 +787,12 @@ class AirControlAccessibilityService : AccessibilityService() {
     private fun refreshHud(listening: Boolean = voiceController.isListening) {
         val scrollTag = if (autoScrollController.currentMode != AutoScrollMode.OFF) " • AUTO" else ""
         val micTag = if (listening) " • MIC" else ""
-
         val inCameraApp = isCameraApp(currentForegroundPkg, "")
+
         val (title, accent, subtle) = when (config.controlMode) {
             ControlMode.GYRO -> Triple(
-                if (inCameraApp) "GYRO CAM$micTag"
-                else "GYRO$scrollTag$micTag",
+                if (inCameraApp) "CAM$micTag" else "GYRO$scrollTag$micTag",
                 if (listening) Color.parseColor("#FF5252") else Color.parseColor("#00E5FF"),
-                false
-            )
-            ControlMode.HAND_GESTURE -> Triple(
-                "TANGAN$scrollTag$micTag",
-                if (listening) Color.parseColor("#FF5252") else Color.parseColor("#FF9100"),
-                false
-            )
-            ControlMode.CAMERA -> Triple(
-                "WAJAH$scrollTag$micTag",
-                if (listening) Color.parseColor("#FF5252") else Color.parseColor("#00E676"),
                 false
             )
             ControlMode.PAUSED -> Triple(
@@ -936,7 +811,6 @@ class AirControlAccessibilityService : AccessibilityService() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
             } else {
-                @Suppress("DEPRECATION")
                 v.vibrate(ms)
             }
         }
@@ -948,34 +822,17 @@ class AirControlAccessibilityService : AccessibilityService() {
         if (p == packageName) return false
         return p.contains("googlecamera") ||
             p.contains(".camera") ||
-            p.contains("camscanner") ||
             p.contains("opencamera") ||
             c.contains("cameraactivity") ||
-            c.contains("cameracapture") ||
-            c.contains("qrscanner") ||
-            c.contains("qris") ||
-            c.contains("voipactivity") ||
-            c.contains("videocall")
+            c.contains("cameracapture")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        val cls = event.className?.toString().orEmpty()
-        // Ignore system UI / IME windows so camera doesn't bounce
         if (pkg == "com.android.systemui" || pkg.contains("inputmethod")) return
-
-        currentForegroundPkg = pkg
-        if (isCameraApp(pkg, cls)) {
-            if (config.controlMode == ControlMode.HAND_GESTURE || config.controlMode == ControlMode.CAMERA) {
-                suspendCameraForExternalApp("Buka kamera")
-            } else {
-                refreshHud()
-            }
-        } else if (suspendedCameraMode != null) {
-            mainHandler.removeCallbacks(resumeCameraRunnable)
-            mainHandler.postDelayed(resumeCameraRunnable, 1000L)
-        } else {
+        if (pkg != currentForegroundPkg) {
+            currentForegroundPkg = pkg
             refreshHud()
         }
     }
@@ -984,13 +841,10 @@ class AirControlAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(systemReceiver) }
-        runCatching { cameraManager?.unregisterAvailabilityCallback(cameraAvailabilityCallback) }
-        mainHandler.removeCallbacks(resumeCameraRunnable)
+        mainHandler.removeCallbacks(idleHideRunnable)
         gyroController.stop()
         autoScrollController.stop()
         voiceController.stopListening()
-        CameraHeadService.stop(this)
-        HandGestureService.stop(this)
         runCatching { windowManager.removeView(cursorView) }
         AirControlBridge.detachService()
         super.onDestroy()

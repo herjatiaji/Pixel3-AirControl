@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">Pixel3 AirControl</string>
-    <string name="accessibility_service_label">Pixel3 AirControl (Gyro, Kamera, Suara)</string>
-    <string name="accessibility_service_description">Kontrol HP tanpa touchscreen memakai Gyroscope, Gesture Kamera Depan, Tombol Volume, Auto-Scroll, dan Voice Command Bahasa Indonesia.</string>
+    <string name="accessibility_service_label">Pixel3 AirControl (Gyro, Volume, Suara)</string>
+    <string name="accessibility_service_description">Kontrol HP tanpa touchscreen secara hemat daya memakai Gyroscope, Tombol Volume, Auto-Scroll, dan Voice Command Bahasa Indonesia.</string>
 </resources>
